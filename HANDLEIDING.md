@@ -10,7 +10,7 @@ Quad trip planner en GPS tracker als Progressive Web App (PWA). Op de laptop pla
 **Lokaal (laptop + telefoon op zelfde WiFi):**
 - Laptop: `http://localhost:8009/OFF-ROAD-NAVIGATOR.html`
 - Telefoon: `http://192.168.1.99:8009/OFF-ROAD-NAVIGATOR.html`
-  *(Let op: GPS tracking vereist HTTPS — werkt alleen via Netlify URL)*
+  *(Let op: GPS tracking vereist HTTPS — werkt alleen via GitHub Pages URL)*
 
 **Online (GPS + alle functies):**
 `https://dtzi23.github.io/offroad-navigator/`
@@ -76,7 +76,7 @@ Klik op het **lagenicoon** rechtsboven op de kaart:
 
 ## Tab: Tracking (telefoon)
 
-> ⚠️ **GPS vereist HTTPS** — gebruik de Netlify URL, niet het lokale IP-adres.
+> ⚠️ **GPS vereist HTTPS** — gebruik de GitHub Pages URL, niet het lokale IP-adres.
 
 ### GPS tracking starten
 1. Ga naar de **🎯 Tracking** tab
@@ -101,10 +101,24 @@ Als je via QR een route hebt geladen, zie je beide lijnen over elkaar — de gep
 ## Tips
 
 - **Offline:** Kaarttiles die je eerder hebt bekeken zijn gecached via de service worker.
-- **GPS werkt niet:** Controleer of je de Netlify URL gebruikt (HTTPS vereist voor locatie).
+- **GPS werkt niet:** Controleer of je de GitHub Pages URL gebruikt (HTTPS vereist voor locatie).
 - **Safari cache:** Als de app na een update niet goed laadt, sluit alle tabbladen en open opnieuw.
 - **Grote GPX-bestanden:** Routes met 100+ punten kunnen een langere QR-code genereren. Bij problemen: gebruik GPX export en importeer handmatig op de telefoon.
 - **Meer gebieden toevoegen:** Upload extra Overpass Turbo GeoJSON exports via de Upload-knop. Meerdere overlays stapelen.
+
+---
+
+## Ideeënbank
+
+Nieuwe ideeën voor de app vastleggen doe je via `ideeenbank.html`:
+
+1. Open `http://localhost:8009/ideeenbank.html` in je browser
+2. Vul titel, beschrijving, categorie en status in
+3. Klik **Opslaan** — idee wordt bewaard in de browser
+4. Gebruik **📋 Exporteer naar IDEAS.md** om een Markdown-overzicht te genereren
+5. Kopieer en plak in `IDEAS.md`
+
+Categorieën: Kaart & Overlay · Route plannen · GPS & Tracking · Mobiel · Data & Export · UI/UX · Overig
 
 ---
 
@@ -122,4 +136,6 @@ Als je via QR een route hebt geladen, zie je beide lijnen over elkaar — de gep
 | GPS | Browser Geolocation API (HTTPS vereist) |
 | PWA | Service worker (offroad-v4) + manifest.json |
 | Browser | Chrome of Safari (iOS 16+) |
+| Ideeënbank | `ideeenbank.html` (localStorage: `ideas_offroad`) |
 | GitHub Pages URL | https://dtzi23.github.io/offroad-navigator/ |
+| GitHub repo | https://github.com/dtzi23/offroad-navigator |
