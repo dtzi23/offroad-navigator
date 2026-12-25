@@ -640,13 +640,28 @@
             return km / 1000;
         }
 
-        function geoNearestDist(coords, lng, lat) {
-            let min = Infinity;
-            for (const [cLng, cLat] of coords) {
-                const d = haversineDist(lat, lng, cLat, cLng);
-                if (d < min) min = d;
+        // Dichtstbijzijnde punt OP de lijn (niet alleen de knikpunten: die liggen op
+        // een recht stuk honderden meters uit elkaar).
+        // dist = meters tot de lijn, remaining = meters over de lijn tot het eind.
+        function geoProject(coords, lng, lat) {
+            const mLat = Math.PI / 180 * 6371000, mLng = mLat * Math.cos(lat * Math.PI / 180);
+            const pts = coords.map(c => [(c[0] - lng) * mLng, (c[1] - lat) * mLat]);
+            if (pts.length === 1) return { dist: Math.hypot(pts[0][0], pts[0][1]), remaining: 0 };
+            let best = { dist: Infinity, remaining: 0 };
+            let after = 0; // lengte van alles na dit segment
+            for (let i = pts.length - 2; i >= 0; i--) {
+                const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+                const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+                const t = len ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (len * len))) : 0;
+                const dist = Math.hypot(ax + t * dx, ay + t * dy);
+                if (dist < best.dist) best = { dist, remaining: after + (1 - t) * len };
+                after += len;
             }
-            return min;
+            return best;
+        }
+
+        function geoNearestDist(coords, lng, lat) {
+            return geoProject(coords, lng, lat).dist;
         }
 
         // Initiële koers in graden (0-360, 0 = noord) van punt 1 naar punt 2
@@ -771,7 +786,8 @@
             mapDesktop: null,
             mapMobile: null,
             drawnItems: null,
-            zandwegenLayer: null,
+            zandwegenLayer: null,        // zandwegen op de planningskaart
+            zandwegenLayerMobile: null,  // dezelfde wegen op de trackingkaart
             gpsMarker: null,
             gpsTrail: [],
             startTime: null,
@@ -782,6 +798,7 @@
             activeRouteLayer: null,      // Leaflet layer van actieve navigatieroute
             routeSteps: [],              // platte array van alle OSRM steps
             currentStepIndex: 0,
+            stepEndMin: Infinity,        // kleinste afstand tot het eind van de huidige step
             navigationActive: false,
             navigationMode: null,        // 'destination' | 'loop' | 'home'
             lastGeocodeResults: [],
@@ -798,8 +815,7 @@
             // Standaard off-road overlay automatisch laden
             if (typeof DEFAULT_OFFROAD_DATA !== 'undefined') {
                 const lineData = toLineFeatureCollection(DEFAULT_OFFROAD_DATA);
-                const leafletLayer = L.geoJSON(lineData, { style: offRoadStyle });
-                leafletLayer.eachLayer(l => appState.zandwegenLayer.addLayer(l));
+                fillOverlay(lineData);
                 document.getElementById('btnToggleOverlay').style.display = 'block';
                 document.getElementById('btnFitOverlay').style.display = 'block';
                 document.getElementById('overlayLegend').style.display = 'block';
@@ -821,29 +837,24 @@
             appState.mapDesktop = L.map('mapDesktop').setView([52.1326, 5.2913], 7);
             appState.mapMobile = L.map('mapMobile').setView([52.1326, 5.2913], 7);
 
-            const osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap',
-                maxZoom: 19,
-            });
-
-            const satelliteTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                attribution: '© Esri',
-                maxZoom: 19,
-            });
-
-            const baseLayers = {
-                'OpenStreetMap': osmTiles,
-                'Satellite': satelliteTiles,
+            // Leaflet kan een laag maar op één kaart tekenen: elke kaart krijgt eigen lagen
+            const addBaseLayers = map => {
+                const osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap',
+                    maxZoom: 19,
+                });
+                const satelliteTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: '© Esri',
+                    maxZoom: 19,
+                });
+                osmTiles.addTo(map);
+                L.control.layers({ 'OpenStreetMap': osmTiles, 'Satellite': satelliteTiles }, {}, { position: 'topright', collapsed: true }).addTo(map);
             };
-
-            osmTiles.addTo(appState.mapDesktop);
-            osmTiles.addTo(appState.mapMobile);
-
-            L.control.layers(baseLayers, {}, { position: 'topright', collapsed: true }).addTo(appState.mapDesktop);
-            L.control.layers(baseLayers, {}, { position: 'topright', collapsed: true }).addTo(appState.mapMobile);
+            addBaseLayers(appState.mapDesktop);
+            addBaseLayers(appState.mapMobile);
 
             appState.zandwegenLayer = L.featureGroup().addTo(appState.mapDesktop);
-            appState.zandwegenLayer.addTo(appState.mapMobile);
+            appState.zandwegenLayerMobile = L.featureGroup().addTo(appState.mapMobile);
 
             appState.drawnItems = new L.FeatureGroup();
             appState.mapDesktop.addLayer(appState.drawnItems);
@@ -1075,11 +1086,7 @@
                     }
 
                     // Laag leegmaken en opnieuw vullen
-                    appState.zandwegenLayer.clearLayers();
-                    const leafletLayer = L.geoJSON(lineCollection, {
-                        style: offRoadStyle
-                    });
-                    leafletLayer.eachLayer(l => appState.zandwegenLayer.addLayer(l));
+                    fillOverlay(lineCollection);
 
                     // Zoom naar de data
                     const bounds = appState.zandwegenLayer.getBounds();
@@ -1101,15 +1108,23 @@
             reader.readAsText(file);
         }
 
+        // Zet dezelfde wegen op beide kaarten, elk met eigen lijnen
+        function fillOverlay(lineCollection) {
+            [appState.zandwegenLayer, appState.zandwegenLayerMobile].forEach(group => {
+                group.clearLayers();
+                L.geoJSON(lineCollection, { style: offRoadStyle }).eachLayer(l => group.addLayer(l));
+            });
+        }
+
         function toggleOverlay() {
             const btn = document.getElementById('btnToggleOverlay');
             if (appState.mapDesktop.hasLayer(appState.zandwegenLayer)) {
                 appState.mapDesktop.removeLayer(appState.zandwegenLayer);
-                appState.mapMobile.removeLayer(appState.zandwegenLayer);
+                appState.mapMobile.removeLayer(appState.zandwegenLayerMobile);
                 btn.textContent = '👁 Overlay tonen';
             } else {
                 appState.zandwegenLayer.addTo(appState.mapDesktop);
-                appState.zandwegenLayer.addTo(appState.mapMobile);
+                appState.zandwegenLayerMobile.addTo(appState.mapMobile);
                 btn.textContent = '👁 Overlay verbergen';
             }
         }
@@ -1537,26 +1552,40 @@ ${trkpts}
                     bestIdx = i;
                 }
             }
+            const steps = appState.routeSteps;
+            const last = steps.length - 1;
+            const coordsOf = i => (steps[i].geometry && steps[i].geometry.coordinates) || [];
             let idx = bestIdx;
 
-            // Daarnaast: step-einde gepasseerd binnen 30m → door naar volgende
-            while (idx < appState.routeSteps.length - 1) {
-                const coords = appState.routeSteps[idx].geometry && appState.routeSteps[idx].geometry.coordinates;
-                if (!coords || !coords.length) { idx++; continue; }
-                const end = coords[coords.length - 1];
-                if (haversineDist(lat, lng, end[1], end[0]) < 30) idx++;
-                else break;
+            // Keren over dezelfde weg: beide steps liggen even dichtbij. Dan telt dat het
+            // eind van de step bereikt was (<30m) en de rijder er weer van wegrijdt.
+            const endDist = i => {
+                const c = coordsOf(i);
+                return c.length ? haversineDist(lat, lng, c[c.length - 1][1], c[c.length - 1][0]) : 0;
+            };
+            if (idx !== appState.currentStepIndex) appState.stepEndMin = Infinity;
+            appState.stepEndMin = Math.min(appState.stepEndMin, endDist(idx));
+            if (idx < last && appState.stepEndMin < 30 && endDist(idx) > appState.stepEndMin + 15) {
+                idx++;
+                appState.stepEndMin = endDist(idx);
             }
             appState.currentStepIndex = idx;
 
-            const activeStep = appState.routeSteps[idx];
-            const mLoc = activeStep.maneuver && activeStep.maneuver.location;
-            if (!mLoc) return null;
+            // OSRM zet de manoeuvre aan het BEGIN van een step. De aanwijzing voor de rijder
+            // is dus die van de volgende step, aan het eind van de weg waar hij nu rijdt.
+            const here = coordsOf(idx);
+            let distance = here.length ? geoProject(here, lng, lat).remaining : 0;
+            let next = Math.min(idx + 1, last);
+            // Tussenpunten van een rondje (aankomst + vertrek) zijn geen aanwijzing
+            while (next < last && ['arrive', 'depart'].includes((steps[next].maneuver || {}).type)) {
+                distance += geoLineLength(coordsOf(next)) * 1000;
+                next++;
+            }
             return {
-                step: activeStep,
-                stepIndex: idx,
-                distanceRemaining: haversineDist(lat, lng, mLoc[1], mLoc[0]),
-                isLastStep: idx === appState.routeSteps.length - 1,
+                step: steps[next],
+                stepIndex: next,
+                distanceRemaining: distance,
+                isLastStep: next === last,
             };
         }
 
@@ -1614,12 +1643,13 @@ ${trkpts}
             const dist = stepInfo.distanceRemaining;
             if (!appState.spokenFlags[idx]) appState.spokenFlags[idx] = { far: false, near: false };
             const flags = appState.spokenFlags[idx];
-            const tekst = maneuverText(stepInfo.step);
+            const aankomst = (stepInfo.step.maneuver || {}).type === 'arrive';
+            const tekst = aankomst ? 'ben je op je bestemming' : maneuverText(stepInfo.step);
 
             if (dist <= 60 && !flags.near) {
                 flags.near = true;
                 flags.far = true; // 300m-melding overslaan als we er al voorbij zijn
-                speak(stepInfo.step.maneuver.type === 'arrive' ? tekst : 'Nu ' + tekst);
+                if (!aankomst) speak('Nu ' + tekst); // aankomst meldt finishNavigation
             } else if (dist <= 300 && dist > 60 && !flags.far) {
                 flags.far = true;
                 const afgerond = Math.round(dist / 50) * 50;
@@ -1680,7 +1710,8 @@ ${trkpts}
             const distTxt = stepInfo.distanceRemaining >= 1000
                 ? (stepInfo.distanceRemaining / 1000).toFixed(1) + ' km'
                 : Math.round(stepInfo.distanceRemaining) + ' m';
-            const street = stepInfo.step.name || maneuverText(stepInfo.step);
+            const street = (stepInfo.step.maneuver || {}).type === 'arrive'
+                ? 'Bestemming' : (stepInfo.step.name || maneuverText(stepInfo.step));
 
             if (panel) {
                 panel.style.display = 'block';
@@ -1715,6 +1746,7 @@ ${trkpts}
             clearTimeout(appState._finishTimer); // aankomst-timer van vorige route mag nieuw paneel niet verbergen
             appState.routeSteps = flattenRouteSteps(route);
             appState.currentStepIndex = 0;
+            appState.stepEndMin = Infinity;
             appState.spokenFlags = {};
             appState._offRouteWarned = false;
             appState.navigationActive = true;
@@ -1785,6 +1817,7 @@ ${trkpts}
             clearTimeout(appState._finishTimer);
             appState.routeSteps = [];
             appState.currentStepIndex = 0;
+            appState.stepEndMin = Infinity;
             appState.spokenFlags = {};
             appState.activeRoute = null;
             if (appState.activeRouteLayer) {
