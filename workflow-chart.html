@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Off-road Navigator — Workflow</title>
+<style>
+  :root {
+    --primary: #2D4A3C;
+    --gold: #E8A838;
+    --orange: #FF6B35;
+    --teal: #22D3A7;
+    --bg: #0B1120;
+    --card: #131B2E;
+    --text: #E8ECF4;
+    --muted: #8B95A8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+  h1 {
+    font-family: 'DM Serif Display', Georgia, serif;
+    color: var(--gold);
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin-bottom: 48px;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+  }
+  .lanes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .lane-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .lane-desktop .lane-title { background: rgba(45,74,60,0.4); color: var(--teal); border: 1px solid var(--primary); }
+  .lane-mobile .lane-title { background: rgba(255,107,53,0.15); color: var(--orange); border: 1px solid rgba(255,107,53,0.4); }
+
+  .step {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 0;
+    position: relative;
+    border-left: 3px solid var(--primary);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s ease, transform 0.5s ease, box-shadow 0.2s;
+  }
+  .step.visible { opacity: 1; transform: translateY(0); }
+  .step:hover { box-shadow: 0 0 20px rgba(232,168,56,0.15); }
+  .lane-desktop .step { border-left-color: var(--teal); }
+  .lane-mobile .step { border-left-color: var(--orange); }
+
+  .step-icon { font-size: 1.5rem; margin-bottom: 8px; display: block; }
+  .step-title { font-weight: 700; font-size: 0.95rem; color: var(--text); margin-bottom: 4px; }
+  .step-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .step-tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .tag-green { background: rgba(45,74,60,0.5); color: var(--teal); }
+  .tag-gold { background: rgba(232,168,56,0.15); color: var(--gold); }
+  .tag-orange { background: rgba(255,107,53,0.15); color: var(--orange); }
+
+  .connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    position: relative;
+  }
+  .connector::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, transparent, var(--muted), transparent);
+    transform: translateX(-50%);
+  }
+  .connector-arrow {
+    width: 20px;
+    height: 20px;
+    background: var(--card);
+    border: 1px solid var(--muted);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    position: relative;
+    z-index: 1;
+  }
+  .lane-desktop .connector-arrow { border-color: var(--teal); color: var(--teal); }
+  .lane-mobile .connector-arrow { border-color: var(--orange); color: var(--orange); }
+
+  .bridge {
+    max-width: 900px;
+    margin: 0 auto 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .bridge-line { flex: 1; height: 1px; background: linear-gradient(to right, var(--teal), var(--orange)); }
+  .bridge-label {
+    font-size: 0.75rem;
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border: 1px solid rgba(232,168,56,0.3);
+    border-radius: 20px;
+    background: rgba(232,168,56,0.05);
+    white-space: nowrap;
+  }
+
+  .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+  .particle {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    animation: float linear infinite;
+    opacity: 0;
+  }
+  @keyframes float {
+    0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.3; }
+    100% { transform: translateY(-10vh) translateX(40px); opacity: 0; }
+  }
+  .content { position: relative; z-index: 1; }
+
+  @media (max-width: 600px) {
+    .lanes { grid-template-columns: 1fr; gap: 24px; }
+    .bridge { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="particles" id="particles"></div>
+<div class="content">
+  <h1>⛰️ Off-road Navigator</h1>
+  <p class="subtitle">CFMOTO GForce 520L · Quad Trip Workflow · v2.0 met turn-by-turn navigatie</p>
+
+  <div class="bridge">
+    <div class="bridge-line"></div>
+    <div class="bridge-label">Desktop → Telefoon via localStorage / GPX</div>
+    <div class="bridge-line"></div>
+  </div>
+
+  <div class="lanes">
+    <!-- DESKTOP LANE -->
+    <div class="lane-desktop">
+      <div class="lane-title">💻 Desktop — Voorbereiding</div>
+
+      <div class="step">
+        <span class="step-icon">🗺️</span>
+        <div class="step-title">App openen</div>
+        <div class="step-desc">Open de app in de browser. Kies kaartlaag: OpenStreetMap of Sateliet.</div>
+        <div class="step-tags">
+          <span class="tag tag-green">Leaflet.js</span>
+          <span class="tag tag-gold">Esri Satellite</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">✏️</span>
+        <div class="step-title">Route tekenen</div>
+        <div class="step-desc">Klik "Route tekenen" en plaats waypoints op de kaart. Dubbelklik om af te sluiten. Afstand update live.</div>
+        <div class="step-tags">
+          <span class="tag tag-green">Leaflet Draw</span>
+          <span class="tag tag-gold">Haversine</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">📁</span>
+        <div class="step-title">Zandwegen importeren</div>
+        <div class="step-desc">Upload een GPX of GeoJSON bestand. De zandwegen verschijnen als extra kaartlaag.</div>
+        <div class="step-tags">
+          <span class="tag tag-gold">GPX</span>
+          <span class="tag tag-gold">GeoJSON</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">💾</span>
+        <div class="step-title">Trip opslaan / exporteren</div>
+        <div class="step-desc">Sla op in browser storage of exporteer als GPX bestand voor gebruik op de telefoon.</div>
+        <div class="step-tags">
+          <span class="tag tag-green">localStorage</span>
+          <span class="tag tag-gold">GPX export</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE LANE -->
+    <div class="lane-mobile">
+      <div class="lane-title">📱 Telefoon — Op de weg</div>
+
+      <div class="step">
+        <span class="step-icon">📲</span>
+        <div class="step-title">App openen + route laden</div>
+        <div class="step-desc">Open de app via GitHub Pages of als geïnstalleerde PWA. Laad een opgeslagen route, scan een QR-code — of laat de app zelf een route berekenen.</div>
+        <div class="step-tags">
+          <span class="tag tag-orange">PWA</span>
+          <span class="tag tag-orange">QR-route</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">🧭</span>
+        <div class="step-title">Navigatie kiezen</div>
+        <div class="step-desc">🔍 Zoek een bestemming (adres/plaats) · 🔄 Genereer een rondje van X km vanaf je huidige positie · 🏠 Of tik de thuis-knop voor de route naar huis. Route via fietsprofiel: prefereert paden en tracks.</div>
+        <div class="step-tags">
+          <span class="tag tag-orange">Nominatim</span>
+          <span class="tag tag-orange">OSRM bike</span>
+          <span class="tag tag-gold">Rondje ±20%</span>
+          <span class="tag tag-gold">Thuisknop</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">🗣️</span>
+        <div class="step-title">Turn-by-turn rijden</div>
+        <div class="step-desc">GPS start automatisch, scherm blijft aan. Bovenaan: pijl, afstand en straatnaam van de volgende afslag. Op 300 m en 50 m klinkt een gesproken aanwijzing. Van de route af? De app waarschuwt direct.</div>
+        <div class="step-tags">
+          <span class="tag tag-orange">Spraak nl-NL</span>
+          <span class="tag tag-orange">Wake Lock</span>
+          <span class="tag tag-gold">Off-route alarm</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">🛤️</span>
+        <div class="step-title">Track opnemen</div>
+        <div class="step-desc">Gereden track wordt als oranje lijn op de kaart getekend. Vergelijking met geplande route is zichtbaar.</div>
+        <div class="step-tags">
+          <span class="tag tag-orange">Live overlay</span>
+          <span class="tag tag-gold">Route vergelijking</span>
+        </div>
+      </div>
+      <div class="connector"><div class="connector-arrow">↓</div></div>
+
+      <div class="step">
+        <span class="step-icon">📊</span>
+        <div class="step-title">Stats bekijken</div>
+        <div class="step-desc">Live stats linksonder: totale afstand en huidige snelheid. Tracking stoppen behoudt de track op de kaart.</div>
+        <div class="step-tags">
+          <span class="tag tag-orange">Afstand km</span>
+          <span class="tag tag-orange">Snelheid km/u</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Particles
+  const container = document.getElementById('particles');
+  const colors = ['#2D4A3C', '#E8A838', '#FF6B35', '#22D3A7'];
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    container.appendChild(p);
+  }
+
+  // Scroll reveal
+  const steps = document.querySelectorAll('.step');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  steps.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

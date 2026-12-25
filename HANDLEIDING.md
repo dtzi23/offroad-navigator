@@ -1,7 +1,7 @@
 # Off-road Navigator — Handleiding
 
 ## Wat doet de app?
-Quad trip planner en GPS tracker als Progressive Web App (PWA). Op de laptop plan je een route en bekijk je off-road wegen. Op de telefoon volg je de route live met GPS tracking.
+Quad trip planner en GPS tracker als Progressive Web App (PWA). Op de laptop plan je een route en bekijk je off-road wegen. Op de telefoon volg je de route live met GPS tracking — inclusief **turn-by-turn navigatie met gesproken aanwijzingen**, een **rondje-generator** en een **thuis-knop**.
 
 ---
 
@@ -98,10 +98,49 @@ Als je via QR een route hebt geladen, zie je beide lijnen over elkaar — de gep
 
 ---
 
+## Navigatie (telefoon) 🧭
+
+> ⚠️ Navigatie heeft **internet** nodig (routeberekening via OpenStreetMap-servers) én **HTTPS** voor GPS.
+
+### 🔍 Naar een bestemming navigeren
+1. Ga naar de **🎯 Tracking** tab
+2. Tik de **🔍 zoek-knop** (ronde knop rechts)
+3. Typ een adres of plaatsnaam (bijv. "Groenlo") en tik **Zoek**
+4. Kies de juiste bestemming uit de lijst
+5. De route verschijnt als **groene lijn** op de kaart en de navigatie start direct
+6. GPS tracking start automatisch mee
+
+**Tijdens het rijden:**
+- Bovenaan het scherm zie je de **volgende aanwijzing**: pijl, afstand en straatnaam
+- Op ~300 m en ~50 m voor elke afslag hoor je een **gesproken aanwijzing** ("over 300 meter links afslaan naar Kemperjanshuisweg")
+- Tik **🔊/🔇** om spraak aan/uit te zetten
+- Tik **✖** in het navigatiepaneel om te stoppen
+- Het scherm blijft automatisch aan tijdens navigatie
+- Raak je meer dan 100 m van de route af, dan krijg je een waarschuwing (ook gesproken)
+
+### 🔄 Rondje genereren
+Wil je gewoon een stuk rijden zonder doel? Laat de app een rondrit maken:
+1. Tik de **🔄 rondje-knop**
+2. Vul het gewenste aantal kilometers in (1-200)
+3. Tik **Genereer** — de app maakt een lus vanaf je huidige positie terug naar het startpunt
+4. De werkelijke lengte kan iets afwijken (±20%); je ziet de echte afstand in de melding
+
+### 🏠 Thuis-knop
+1. Sta op je thuislocatie (of het punt waar je altijd start)
+2. Tik in de sidebar (desktop) of via de Tracking-tab op **📌 Huidige locatie als thuis** — dit hoef je maar één keer te doen
+3. Vanaf nu zie je de **🏠 knop** — één tik en je krijgt de route naar huis
+
+### Waar loopt de route over?
+De routeberekening gebruikt het **fietsprofiel** van OpenStreetMap: dat prefereert paden, tracks en rustige wegen boven autowegen — maar kan niet garanderen dat álles zandpad is. De **zandwegen-overlay** (groen/oranje) blijft onder de route zichtbaar, zodat je precies ziet welk deel over bekend zandpad loopt.
+
+---
+
 ## Tips
 
-- **Offline:** Kaarttiles die je eerder hebt bekeken zijn gecached via de service worker.
+- **Offline:** Kaarttiles die je eerder hebt bekeken zijn gecached via de service worker. **Navigatie werkt niet offline** — routeberekening heeft internet nodig. Een al berekende route blijft wél zichtbaar bij signaalverlies.
 - **GPS werkt niet:** Controleer of je de GitHub Pages URL gebruikt (HTTPS vereist voor locatie).
+- **"Te druk op de routeserver":** De gratis OpenStreetMap-servers hebben een verzoeklimiet. Wacht 10 seconden en probeer opnieuw.
+- **Geen spraak te horen:** Controleer of je telefoon niet op stil staat en of het 🔊-icoon actief is. iOS Safari vereist soms eerst één tik in de app voordat spraak werkt.
 - **Safari cache:** Als de app na een update niet goed laadt, sluit alle tabbladen en open opnieuw.
 - **Grote GPX-bestanden:** Routes met 100+ punten kunnen een langere QR-code genereren. Bij problemen: gebruik GPX export en importeer handmatig op de telefoon.
 - **Meer gebieden toevoegen:** Upload extra Overpass Turbo GeoJSON exports via de Upload-knop. Meerdere overlays stapelen.
@@ -126,10 +165,14 @@ Categorieën: Kaart & Overlay · Route plannen · GPS & Tracking · Mobiel · Da
 
 | Onderdeel | Details |
 |-----------|---------|
-| Bestandslocatie | `/Users/dennisdietz/Desktop/claude test/Off-road Navigator/` |
-| Hoofdbestand | `OFF-ROAD-NAVIGATOR.html` (77KB, standalone) |
+| Bestandslocatie | `/Users/dennisdietz/Claude/claude test/Off-road Navigator/` |
+| Hoofdbestand | `OFF-ROAD-NAVIGATOR.html` (~120KB, standalone) |
 | Standaard overlay | 58 off-road wegen Achterhoek (ingebakken, 23KB) |
-| Data opslag | Browser localStorage (per apparaat) |
+| Data opslag | Browser localStorage (per apparaat, `offroad_` prefix; thuislocatie: `offroad_home`) |
+| Geocoding | Nominatim (nominatim.openstreetmap.org, gratis, geen API-key) |
+| Routing | OSRM fietsprofiel (routing.openstreetmap.de) + Trip-service (router.project-osrm.org) |
+| Spraak | Web Speech API (nl-NL, ingebouwd in browser) |
+| Scherm-aan | Screen Wake Lock API (tijdens navigatie) |
 | Kaartbibliotheek | Leaflet.js v1.9.4 + Leaflet.Draw v1.0.4 |
 | GPX conversie | @tmcw/togeojson v5.8.1 |
 | QR generatie | qrcodejs v1.0.0 |

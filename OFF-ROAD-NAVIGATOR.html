@@ -381,6 +381,49 @@
             .mob-stat-label { color: var(--text-secondary); }
             .mob-stat-val { color: var(--accent-teal); font-weight: 700; }
 
+            /* Navigatie invoer bottom-sheet */
+            .mob-nav-sheet {
+                position: fixed;
+                bottom: 60px; left: 0; right: 0;
+                background: var(--bg-card, #131B2E);
+                border-top: 1px solid var(--accent-gold);
+                padding: 1rem;
+                z-index: 1001;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .mob-nav-sheet input {
+                background: #0B1120; border: 1px solid #2D4A3C; color: var(--text-primary);
+                padding: 12px; border-radius: 6px; font-size: 1rem; width: 100%;
+                box-sizing: border-box;
+            }
+            .mob-nav-sheet .sheet-row { display: flex; gap: 8px; }
+            .mob-nav-sheet .sheet-row input { flex: 1; }
+
+            /* Turn-by-turn paneel bovenaan kaart */
+            .mob-nav-panel {
+                position: fixed;
+                top: 56px; left: 8px; right: 8px;
+                background: rgba(11,17,32,0.94);
+                border: 1px solid var(--accent-teal);
+                border-radius: 10px;
+                padding: 0.6rem 0.9rem;
+                z-index: 999;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                backdrop-filter: blur(6px);
+            }
+            .mob-nav-panel .nav-icon { font-size: 2rem; line-height: 1; }
+            .mob-nav-panel .nav-dist { color: var(--accent-teal); font-weight: 700; font-size: 1.15rem; }
+            .mob-nav-panel .nav-street { color: var(--text-secondary); font-size: 0.8rem; }
+            .mob-nav-panel .nav-btn {
+                margin-left: auto; background: transparent; border: none;
+                color: var(--text-secondary); font-size: 1.3rem; cursor: pointer;
+                padding: 6px;
+            }
+
             /* Kaart vult alles op */
             #mapDesktop, #mapMobile {
                 position: fixed !important;
@@ -453,6 +496,39 @@
             <!-- Tracking Sidebar -->
             <div id="sidebar-tracking" class="sidebar-content" style="display:none;">
                 <div class="sidebar-section">
+                    <h3>Navigeren</h3>
+                    <div style="display:flex; gap:6px; margin-bottom:8px;">
+                        <input type="text" id="navAddressInput" placeholder="Adres of plaatsnaam" style="flex:1; min-width:0; background:#0B1120; border:1px solid #2D4A3C; color:var(--text-primary); padding:6px 10px; border-radius:4px; font-size:0.85rem;">
+                        <button class="secondary" id="btnNavSearch" style="width:auto;">🔍</button>
+                    </div>
+                    <div style="display:flex; gap:6px; margin-bottom:8px;">
+                        <input type="number" id="loopKmInput" placeholder="Km" min="1" step="0.5" style="width:70px; background:#0B1120; border:1px solid #2D4A3C; color:var(--text-primary); padding:6px 10px; border-radius:4px; font-size:0.85rem;">
+                        <button class="secondary" id="btnGenerateLoop" style="flex:1;">🔄 Rondje genereren</button>
+                    </div>
+                    <button class="secondary" id="btnSetHome">📌 Huidige locatie als thuis</button>
+                    <button class="primary" id="btnNavHome" style="display:none;">🏠 Naar huis</button>
+                    <button class="secondary" id="btnStopNav" style="display:none;">✖ Navigatie stoppen</button>
+                    <div id="navErrorBanner" style="display:none; font-size:0.8rem; margin-top:6px; padding:6px 8px; border-radius:4px; background:rgba(0,0,0,0.25);"></div>
+                    <div id="navLoadingIndicator" style="display:none; font-size:0.8rem; color:var(--text-secondary); margin-top:6px;">⏳ Bezig met berekenen...</div>
+                </div>
+
+                <div class="sidebar-section" id="navPanel" style="display:none;">
+                    <h3>Turn-by-turn</h3>
+                    <div class="stats-panel" style="display:flex; align-items:center; gap:12px;">
+                        <span id="navIcon" style="font-size:1.8rem; line-height:1;">➡️</span>
+                        <div style="min-width:0;">
+                            <div class="stat-value" id="navDistance" style="font-size:1.1rem;">-</div>
+                            <div class="stat-label" id="navStreetName" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-</div>
+                        </div>
+                        <button class="secondary" id="btnVoiceToggle" title="Gesproken aanwijzingen aan/uit" style="width:auto; margin-left:auto; padding:4px 8px;">🔊</button>
+                    </div>
+                    <div class="stat-line" style="margin-top:8px;">
+                        <span class="stat-label">Route totaal:</span>
+                        <span class="stat-value" id="navRouteTotal">-</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
                     <h3>GPS tracking</h3>
                     <button class="primary" id="btnStartTracking">🚀 Start tracking</button>
                     <button class="secondary" id="btnStopTracking" style="display:none;">⏹️ Stop</button>
@@ -524,6 +600,15 @@
         </div>
     </div>
 
+    <!-- Adreskeuze Modal (geocode resultaten) -->
+    <div id="geocodeResultsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1002; align-items:center; justify-content:center;">
+        <div style="background:var(--bg-card); border:1px solid var(--accent-gold); border-radius:8px; padding:1.5rem; max-width:420px; width:90%;">
+            <h2 style="font-family:var(--font-serif); color:var(--accent-gold); margin-bottom:1rem; font-size:1.2rem;">Kies bestemming</h2>
+            <div id="geocodeResultsList" style="max-height:300px; overflow-y:auto; margin-bottom:1rem;"></div>
+            <button class="secondary" id="btnCloseGeocodeModal" style="width:100%;">Annuleren</button>
+        </div>
+    </div>
+
     <!-- Leaflet JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet-draw@1.0.4/dist/leaflet.draw.min.js"></script>
@@ -563,6 +648,119 @@
             }
             return min;
         }
+
+        // Initiële koers in graden (0-360, 0 = noord) van punt 1 naar punt 2
+        function bearing(lat1, lon1, lat2, lon2) {
+            const f1 = lat1 * Math.PI / 180, f2 = lat2 * Math.PI / 180;
+            const dl = (lon2 - lon1) * Math.PI / 180;
+            const y = Math.sin(dl) * Math.cos(f2);
+            const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+            return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+        }
+
+        // ── Netwerk: fetch met timeout en nette NL foutmeldingen ──
+        async function fetchJsonSafe(url, timeoutMs) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                if (res.status === 429) throw new Error('RATE:Te druk op de routeserver — wacht even en probeer opnieuw');
+                if (res.status >= 500) throw new Error('RATE:Routeserver storing — probeer het later opnieuw');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.json();
+            } catch (e) {
+                if (e.name === 'AbortError') {
+                    throw new Error('Verzoek duurde te lang — controleer je internetverbinding');
+                }
+                if (e.message && e.message.indexOf('RATE:') === 0) {
+                    throw new Error(e.message.substring(5));
+                }
+                throw new Error('Netwerkfout: ' + e.message);
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Adres/plaatsnaam → coördinaten via Nominatim (OpenStreetMap)
+        async function geocodeAddress(query, nearLngLat) {
+            let url = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' + encodeURIComponent(query);
+            if (nearLngLat) {
+                // Voorkeursgebied rond huidige positie (±0.5 graad), niet bindend
+                const [lng, lat] = nearLngLat;
+                url += '&viewbox=' + (lng - 0.5) + ',' + (lat + 0.5) + ',' + (lng + 0.5) + ',' + (lat - 0.5);
+            }
+            const results = await fetchJsonSafe(url);
+            const valid = (Array.isArray(results) ? results : [])
+                .map(r => ({ label: r.display_name, lng: parseFloat(r.lon), lat: parseFloat(r.lat) }))
+                .filter(r => Number.isFinite(r.lng) && Number.isFinite(r.lat));
+            if (valid.length === 0) {
+                throw new Error('Geen resultaten gevonden voor "' + query + '"');
+            }
+            return valid;
+        }
+
+        // A→B route via OSRM bike-profiel (prefereert paden/tracks boven autowegen)
+        async function fetchRoute(fromLngLat, toLngLat) {
+            const coordStr = fromLngLat[0] + ',' + fromLngLat[1] + ';' + toLngLat[0] + ',' + toLngLat[1];
+            const url = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/' + coordStr +
+                '?overview=full&geometries=geojson&steps=true';
+            const data = await fetchJsonSafe(url, 12000);
+            if (!data || data.code !== 'Ok' || !data.routes || !data.routes.length) {
+                throw new Error('Geen route gevonden (' + ((data && data.code) || 'onbekend') + ')');
+            }
+            return data.routes[0];
+        }
+
+        // Rondrit via OSRM Trip service
+        async function fetchRoundtrip(waypoints) {
+            const coordStr = waypoints.map(p => p[0] + ',' + p[1]).join(';');
+            const url = 'https://router.project-osrm.org/trip/v1/driving/' + coordStr +
+                '?roundtrip=true&source=first&destination=last&overview=full&geometries=geojson&steps=true';
+            const data = await fetchJsonSafe(url, 12000);
+            if (!data || data.code !== 'Ok' || !data.trips || !data.trips.length) {
+                throw new Error('Kon geen rondje genereren (' + ((data && data.code) || 'onbekend') + ')');
+            }
+            return data.trips[0];
+        }
+
+        // Waypoints op een ruwe cirkel rond het startpunt, willekeurige basisrichting
+        function generateLoopWaypoints(startLngLat, targetKm) {
+            const numPoints = 3;
+            const radiusKm = targetKm / (2 * Math.PI) * 1.3; // 1.3 = correctie: wegen zijn geen cirkel
+            const R = 6371;
+            const lng0 = startLngLat[0], lat0 = startLngLat[1];
+            const waypoints = [startLngLat];
+            const baseAngle = Math.random() * 360;
+            for (let i = 0; i < numPoints; i++) {
+                const angleDeg = (baseAngle + i * (360 / numPoints) + (Math.random() * 40 - 20)) % 360;
+                const angleRad = angleDeg * Math.PI / 180;
+                const latRad = lat0 * Math.PI / 180;
+                const dLat = (radiusKm / R) * Math.cos(angleRad);
+                const dLng = (radiusKm / R) * Math.sin(angleRad) / Math.cos(latRad);
+                waypoints.push([lng0 + dLng * 180 / Math.PI, lat0 + dLat * 180 / Math.PI]);
+            }
+            waypoints.push(startLngLat);
+            return waypoints;
+        }
+
+        // Rondje van ~targetKm: max 3 pogingen, radius proportioneel bijstellen
+        async function generateLoop(startLngLat, targetKm) {
+            let radiusFactor = 1.0;
+            let lastTrip = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const waypoints = generateLoopWaypoints(startLngLat, targetKm * radiusFactor);
+                const trip = await fetchRoundtrip(waypoints);
+                lastTrip = trip;
+                const actualKm = trip.distance / 1000;
+                if (Number.isFinite(actualKm) && actualKm > 0) {
+                    const deviation = Math.abs(actualKm - targetKm) / targetKm;
+                    if (deviation <= 0.2) return trip;
+                    // Clamp: OSRM-snapping kan extreme afwijkingen geven
+                    radiusFactor = Math.min(3, Math.max(0.3, radiusFactor * targetKm / actualKm));
+                }
+            }
+            return lastTrip;
+        }
     </script>
 
     <script>
@@ -577,11 +775,25 @@
             gpsMarker: null,
             gpsTrail: [],
             startTime: null,
+            // Navigatie state
+            lastKnownPosition: null,     // [lng, lat] — laatst bekende GPS fix
+            homeLocation: null,          // {lng, lat, label} uit localStorage 'offroad_home'
+            activeRoute: null,           // GeoJSON Feature van OSRM route
+            activeRouteLayer: null,      // Leaflet layer van actieve navigatieroute
+            routeSteps: [],              // platte array van alle OSRM steps
+            currentStepIndex: 0,
+            navigationActive: false,
+            navigationMode: null,        // 'destination' | 'loop' | 'home'
+            lastGeocodeResults: [],
+            voiceEnabled: true,          // gesproken aanwijzingen
+            spokenFlags: {},             // per stepIndex: {far:bool, near:bool}
+            wakeLock: null,
         };
 
         window.addEventListener('DOMContentLoaded', function() {
             initMaps();
             setupEventListeners();
+            loadHomeLocation();
 
             // Standaard off-road overlay automatisch laden
             if (typeof DEFAULT_OFFROAD_DATA !== 'undefined') {
@@ -743,6 +955,20 @@
 
             document.getElementById('btnStartTracking').addEventListener('click', startTracking);
             document.getElementById('btnStopTracking').addEventListener('click', stopTracking);
+
+            // Navigatie (desktop sidebar)
+            document.getElementById('btnNavSearch').addEventListener('click', handleAddressSearch);
+            document.getElementById('navAddressInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') handleAddressSearch();
+            });
+            document.getElementById('btnGenerateLoop').addEventListener('click', handleGenerateLoop);
+            document.getElementById('btnSetHome').addEventListener('click', setHomeToCurrentLocation);
+            document.getElementById('btnNavHome').addEventListener('click', navigateHome);
+            document.getElementById('btnStopNav').addEventListener('click', stopNavigation);
+            document.getElementById('btnVoiceToggle').addEventListener('click', toggleVoice);
+            document.getElementById('btnCloseGeocodeModal').addEventListener('click', function() {
+                document.getElementById('geocodeResultsModal').style.display = 'none';
+            });
         }
 
         function switchTab(tab) {
@@ -1098,6 +1324,8 @@ ${trkpts}
                     const { latitude, longitude } = position.coords;
                     const speed = position.coords.speed || 0;
 
+                    appState.lastKnownPosition = [longitude, latitude];
+                    appState.lastKnownPositionTime = Date.now();
                     appState.gpsTrail.push([longitude, latitude]);
 
                     // GPS positie marker
@@ -1132,11 +1360,37 @@ ${trkpts}
                     // Afwijking berekenen
                     const deviation = calcDeviation(longitude, latitude);
 
+                    // Turn-by-turn navigatie update
+                    if (appState.navigationActive) {
+                        const stepInfo = updateActiveStep(longitude, latitude);
+                        updateNavigationUI(stepInfo);
+                        if (stepInfo) {
+                            maybeSpeak(stepInfo);
+                            if (stepInfo.isLastStep && stepInfo.distanceRemaining < 40) {
+                                finishNavigation();
+                            }
+                        }
+                        // Off-route detectie: rijder is van de route af
+                        if (appState.activeRoute) {
+                            const offDist = geoNearestDist(appState.activeRoute.geometry.coordinates, longitude, latitude);
+                            if (offDist > 100 && !appState._offRouteWarned) {
+                                appState._offRouteWarned = true;
+                                showNavError('Je bent ' + Math.round(offDist) + ' m van de route af');
+                                speak('Je bent van de route af');
+                            } else if (offDist < 50 && appState._offRouteWarned) {
+                                appState._offRouteWarned = false; // terug op route → volgende afwijking weer melden
+                            }
+                        }
+                    }
+
                     updateTrackingStats(speed, deviation);
                     appState.mapMobile.panTo([latitude, longitude], { animate: true });
                 },
                 function(err) {
                     document.getElementById('gpsStatus').textContent = '🔴 GPS fout: ' + (err.code === 1 ? 'geen toegang' : 'signaal verloren');
+                    if (appState.navigationActive) {
+                        showNavError('GPS-signaal verloren — navigatie-instructies kunnen verouderd zijn');
+                    }
                 },
                 { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
             );
@@ -1201,6 +1455,514 @@ ${trkpts}
             }
             updateMobileTrackingStats(speed, deviation);
         }
+
+        // ══════════════════ NAVIGATIE MODULE ══════════════════
+
+        // ── UI feedback helpers ──
+        // Toont een melding in de desktop-banner + (op mobiel) de nav-toast.
+        // color = CSS-kleur voor de banner-tekst / mobiele rand; durationMs = zichtbaarheidsduur.
+        function showNavMessage(text, color, durationMs) {
+            const el = document.getElementById('navErrorBanner');
+            if (el) {
+                el.textContent = text;
+                el.style.display = 'block';
+                el.style.color = color;
+                clearTimeout(appState._navErrorTimer);
+                appState._navErrorTimer = setTimeout(() => { el.style.display = 'none'; }, durationMs);
+            }
+            const mobEl = isMobile() ? document.getElementById('mobNavToast') : null;
+            if (mobEl) {
+                mobEl.textContent = text;
+                mobEl.style.display = 'block';
+                mobEl.style.borderColor = color;
+                clearTimeout(appState._mobNavToastTimer);
+                appState._mobNavToastTimer = setTimeout(() => { mobEl.style.display = 'none'; }, durationMs);
+            }
+        }
+
+        function showNavError(msg) {
+            showNavMessage('⚠ ' + msg, 'var(--accent-orange)', 6000);
+        }
+
+        function showNavToast(msg) {
+            showNavMessage(msg, 'var(--accent-teal)', 3000);
+        }
+
+        function setNavLoading(isLoading) {
+            appState.navBusy = isLoading; // guard: Enter-toets omzeilt disabled-knoppen
+            ['btnNavSearch', 'btnGenerateLoop', 'btnNavHome', 'btnSetHome',
+             'mobBtnNavSearchGo', 'mobBtnGenerateLoopGo', 'mobBtnNavHome'].forEach(id => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = isLoading;
+            });
+            const spinner = document.getElementById('navLoadingIndicator');
+            if (spinner) spinner.style.display = isLoading ? 'block' : 'none';
+        }
+
+        // Input-element kiezen: mobiel of desktop variant
+        function getNavAddressInputEl() {
+            const mob = document.getElementById('mobNavAddressInput');
+            return (isMobile() && mob) ? mob : document.getElementById('navAddressInput');
+        }
+        function getLoopKmInputEl() {
+            const mob = document.getElementById('mobLoopKmInput');
+            return (isMobile() && mob) ? mob : document.getElementById('loopKmInput');
+        }
+
+        // ── Route steps ──
+        function flattenRouteSteps(route) {
+            const steps = [];
+            (route.legs || []).forEach(leg => (leg.steps || []).forEach(s => steps.push(s)));
+            return steps;
+        }
+
+        // Actieve step bepalen o.b.v. GPS-positie.
+        // Scant vooruit vanaf de huidige step en kiest de step waarvan de geometrie
+        // het dichtst bij de rijder ligt — robuust tegen gemiste maneuver-punten
+        // op snelheid (30m-passage kan je op een quad makkelijk "overslaan").
+        function updateActiveStep(lng, lat) {
+            if (!appState.navigationActive || appState.routeSteps.length === 0) return null;
+
+            const lookAhead = 6; // max aantal steps vooruit zoeken
+            let bestIdx = appState.currentStepIndex;
+            let bestDist = Infinity;
+            const maxIdx = Math.min(appState.currentStepIndex + lookAhead, appState.routeSteps.length - 1);
+            for (let i = appState.currentStepIndex; i <= maxIdx; i++) {
+                const coords = appState.routeSteps[i].geometry && appState.routeSteps[i].geometry.coordinates;
+                if (!coords || !coords.length) continue;
+                const d = geoNearestDist(coords, lng, lat);
+                // Kleine voorwaartse bias: latere step wint alleen als hij echt dichterbij is
+                if (d < bestDist - 5) {
+                    bestDist = d;
+                    bestIdx = i;
+                }
+            }
+            let idx = bestIdx;
+
+            // Daarnaast: step-einde gepasseerd binnen 30m → door naar volgende
+            while (idx < appState.routeSteps.length - 1) {
+                const coords = appState.routeSteps[idx].geometry && appState.routeSteps[idx].geometry.coordinates;
+                if (!coords || !coords.length) { idx++; continue; }
+                const end = coords[coords.length - 1];
+                if (haversineDist(lat, lng, end[1], end[0]) < 30) idx++;
+                else break;
+            }
+            appState.currentStepIndex = idx;
+
+            const activeStep = appState.routeSteps[idx];
+            const mLoc = activeStep.maneuver && activeStep.maneuver.location;
+            if (!mLoc) return null;
+            return {
+                step: activeStep,
+                stepIndex: idx,
+                distanceRemaining: haversineDist(lat, lng, mLoc[1], mLoc[0]),
+                isLastStep: idx === appState.routeSteps.length - 1,
+            };
+        }
+
+        function maneuverIcon(maneuver) {
+            const type = (maneuver && maneuver.type) || '';
+            const mod = (maneuver && maneuver.modifier) || '';
+            if (type === 'arrive') return '🏁';
+            if (type === 'depart') return '🚦';
+            if (type === 'roundabout' || type === 'rotary') return '🔄';
+            if (mod.indexOf('uturn') !== -1) return '↩️';
+            if (mod.indexOf('left') !== -1) return '⬅️';
+            if (mod.indexOf('right') !== -1) return '➡️';
+            if (mod === 'straight') return '⬆️';
+            return '⬆️';
+        }
+
+        // NL instructietekst voor spraak + UI
+        function maneuverText(step) {
+            const m = step.maneuver || {};
+            const type = m.type || '';
+            const mod = m.modifier || '';
+            const naar = step.name ? ' naar ' + step.name : '';
+            if (type === 'arrive') return 'bestemming bereikt';
+            if (type === 'depart') return 'vertrek' + naar;
+            if (type === 'roundabout' || type === 'rotary') {
+                return 'neem op de rotonde afslag ' + (m.exit || 1) + naar;
+            }
+            if (mod.indexOf('uturn') !== -1) return 'keer om';
+            let richting = '';
+            if (mod === 'sharp left') richting = 'scherp links';
+            else if (mod === 'sharp right') richting = 'scherp rechts';
+            else if (mod === 'slight left') richting = 'links aanhouden';
+            else if (mod === 'slight right') richting = 'rechts aanhouden';
+            else if (mod.indexOf('left') !== -1) richting = 'links afslaan';
+            else if (mod.indexOf('right') !== -1) richting = 'rechts afslaan';
+            else richting = 'rechtdoor';
+            return richting + naar;
+        }
+
+        // ── Spraak (Web Speech API) ──
+        function speak(text) {
+            if (!appState.voiceEnabled) return;
+            if (!('speechSynthesis' in window)) return;
+            try {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'nl-NL';
+                u.rate = 1.0;
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(u);
+            } catch (e) { /* spraak is nice-to-have, nooit blokkerend */ }
+        }
+
+        function maybeSpeak(stepInfo) {
+            const idx = stepInfo.stepIndex;
+            const dist = stepInfo.distanceRemaining;
+            if (!appState.spokenFlags[idx]) appState.spokenFlags[idx] = { far: false, near: false };
+            const flags = appState.spokenFlags[idx];
+            const tekst = maneuverText(stepInfo.step);
+
+            if (dist <= 60 && !flags.near) {
+                flags.near = true;
+                flags.far = true; // 300m-melding overslaan als we er al voorbij zijn
+                speak(stepInfo.step.maneuver.type === 'arrive' ? tekst : 'Nu ' + tekst);
+            } else if (dist <= 300 && dist > 60 && !flags.far) {
+                flags.far = true;
+                const afgerond = Math.round(dist / 50) * 50;
+                speak('Over ' + afgerond + ' meter ' + tekst);
+            }
+        }
+
+        function toggleVoice() {
+            appState.voiceEnabled = !appState.voiceEnabled;
+            const icon = appState.voiceEnabled ? '🔊' : '🔇';
+            const btn = document.getElementById('btnVoiceToggle');
+            const mobBtn = document.getElementById('mobBtnVoiceToggle');
+            if (btn) btn.textContent = icon;
+            if (mobBtn) mobBtn.textContent = icon;
+            if (!appState.voiceEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        // ── Wake Lock: scherm aan tijdens navigatie ──
+        async function acquireWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                appState.wakeLock = await navigator.wakeLock.request('screen');
+            } catch (e) { /* niet ondersteund of geweigerd — geen probleem */ }
+        }
+
+        function releaseWakeLock() {
+            if (appState.wakeLock) {
+                try { appState.wakeLock.release().catch(() => {}); } catch (e) {}
+                appState.wakeLock = null;
+            }
+        }
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible' && appState.navigationActive) {
+                acquireWakeLock();
+            }
+        });
+
+        // Verbergt beide navigatiepanelen (desktop + mobiel)
+        function hideNavPanels() {
+            const p = document.getElementById('navPanel');
+            const mp = document.getElementById('mobNavPanel');
+            if (p) p.style.display = 'none';
+            if (mp) mp.style.display = 'none';
+        }
+
+        // ── Navigatie UI update ──
+        function updateNavigationUI(stepInfo) {
+            const panel = document.getElementById('navPanel');
+            const mobPanel = isMobile() ? document.getElementById('mobNavPanel') : null;
+            if (!stepInfo) {
+                hideNavPanels();
+                return;
+            }
+            const icon = maneuverIcon(stepInfo.step.maneuver);
+            const distTxt = stepInfo.distanceRemaining >= 1000
+                ? (stepInfo.distanceRemaining / 1000).toFixed(1) + ' km'
+                : Math.round(stepInfo.distanceRemaining) + ' m';
+            const street = stepInfo.step.name || maneuverText(stepInfo.step);
+
+            if (panel) {
+                panel.style.display = 'block';
+                document.getElementById('navIcon').textContent = icon;
+                document.getElementById('navDistance').textContent = distTxt;
+                document.getElementById('navStreetName').textContent = street;
+            }
+            if (mobPanel) {
+                mobPanel.style.display = 'flex';
+                document.getElementById('mobNavIcon').textContent = icon;
+                document.getElementById('mobNavDistance').textContent = distTxt;
+                document.getElementById('mobNavStreetName').textContent = street;
+            }
+        }
+
+        // ── Route activeren / stoppen ──
+        function activateRoute(route, mode) {
+            if (!route || !route.geometry || !Number.isFinite(route.distance)) {
+                showNavError('Ongeldige route ontvangen — probeer het opnieuw');
+                return;
+            }
+            if (appState.activeRouteLayer) {
+                appState.mapMobile.removeLayer(appState.activeRouteLayer);
+                appState.activeRouteLayer = null;
+            }
+
+            appState.activeRoute = { type: 'Feature', geometry: route.geometry, properties: {} };
+            appState.activeRouteLayer = L.geoJSON(appState.activeRoute, {
+                style: { color: '#22D3A7', weight: 5, opacity: 0.9 },
+            }).addTo(appState.mapMobile);
+
+            clearTimeout(appState._finishTimer); // aankomst-timer van vorige route mag nieuw paneel niet verbergen
+            appState.routeSteps = flattenRouteSteps(route);
+            appState.currentStepIndex = 0;
+            appState.spokenFlags = {};
+            appState._offRouteWarned = false;
+            appState.navigationActive = true;
+            appState.navigationMode = mode;
+
+            // Route totaal tonen (alleen afstand — OSRM-tijd is fietstempo, misleidend op een quad)
+            const km = (route.distance / 1000).toFixed(1);
+            const totalEl = document.getElementById('navRouteTotal');
+            if (totalEl) totalEl.textContent = km + ' km';
+
+            // Stop-knop zichtbaar
+            const stopBtn = document.getElementById('btnStopNav');
+            if (stopBtn) stopBtn.style.display = 'block';
+
+            // invalidateSize eerst: kaart kan net zichtbaar geworden zijn (tab-switch)
+            appState.mapMobile.invalidateSize();
+            setTimeout(() => {
+                if (!appState.activeRouteLayer) return; // route kan inmiddels gestopt zijn
+                appState.mapMobile.invalidateSize();
+                appState.mapMobile.fitBounds(appState.activeRouteLayer.getBounds(), { padding: [30, 30], animate: false });
+            }, 250);
+
+            // GPS automatisch starten: navigatie zonder volgen is zinloos
+            if (!appState.gpsTracking) {
+                startTracking();
+                const mobStart = document.getElementById('mobBtnStart');
+                const mobStop = document.getElementById('mobBtnStop');
+                if (mobStart) mobStart.style.display = 'none';
+                if (mobStop) mobStop.style.display = 'flex';
+            }
+
+            acquireWakeLock();
+
+            // Eerste instructie direct tonen — niet wachten op eerste GPS-fix
+            if (appState.lastKnownPosition) {
+                const p = appState.lastKnownPosition;
+                updateNavigationUI(updateActiveStep(p[0], p[1]));
+            }
+
+            const modeLabel = mode === 'loop' ? 'Rondje' : (mode === 'home' ? 'Route naar huis' : 'Route');
+            showNavToast('🧭 ' + modeLabel + ' gestart: ' + km + ' km');
+            speak(modeLabel + ' gestart, ' + km + ' kilometer');
+        }
+
+        function finishNavigation() {
+            if (!appState.navigationActive) return;
+            appState.navigationActive = false;
+            speak('Bestemming bereikt');
+            releaseWakeLock();
+
+            const setArrived = (iconId, distId, streetId) => {
+                const i = document.getElementById(iconId);
+                const d = document.getElementById(distId);
+                const s = document.getElementById(streetId);
+                if (i) i.textContent = '🏁';
+                if (d) d.textContent = '';
+                if (s) s.textContent = 'Aangekomen!';
+            };
+            setArrived('navIcon', 'navDistance', 'navStreetName');
+            setArrived('mobNavIcon', 'mobNavDistance', 'mobNavStreetName');
+
+            clearTimeout(appState._finishTimer);
+            appState._finishTimer = setTimeout(hideNavPanels, 5000);
+        }
+
+        function stopNavigation() {
+            appState.navigationActive = false;
+            clearTimeout(appState._finishTimer);
+            appState.routeSteps = [];
+            appState.currentStepIndex = 0;
+            appState.spokenFlags = {};
+            appState.activeRoute = null;
+            if (appState.activeRouteLayer) {
+                appState.mapMobile.removeLayer(appState.activeRouteLayer);
+                appState.activeRouteLayer = null;
+            }
+            releaseWakeLock();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            hideNavPanels();
+            const stopBtn = document.getElementById('btnStopNav');
+            if (stopBtn) stopBtn.style.display = 'none';
+        }
+
+        // ── Startpositie bepalen (GPS of eenmalige fix) ──
+        function getOriginPosition() {
+            return new Promise((resolve, reject) => {
+                // Cache alleen vertrouwen als hij vers is (<2 min) — een oude fix
+                // van een gestopte sessie zou stil een verkeerd startpunt geven
+                const age = Date.now() - (appState.lastKnownPositionTime || 0);
+                if (appState.lastKnownPosition && age < 120000) {
+                    resolve(appState.lastKnownPosition);
+                    return;
+                }
+                if (!navigator.geolocation) {
+                    reject(new Error('GPS niet beschikbaar op dit apparaat'));
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    pos => {
+                        const p = [pos.coords.longitude, pos.coords.latitude];
+                        appState.lastKnownPosition = p;
+                        appState.lastKnownPositionTime = Date.now();
+                        resolve(p);
+                    },
+                    () => reject(new Error('Geen GPS-positie bekend — sta locatietoegang toe of start eerst GPS tracking')),
+                    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+                );
+            });
+        }
+
+        // ── Feature 1: navigeer naar bestemming ──
+        async function startNavigationTo(destLngLat, mode) {
+            if (appState.navBusy) return;
+            setNavLoading(true);
+            try {
+                const origin = await getOriginPosition();
+                const route = await fetchRoute(origin, destLngLat);
+                activateRoute(route, mode);
+            } catch (e) {
+                showNavError('Route berekenen mislukt: ' + e.message);
+            } finally {
+                setNavLoading(false);
+            }
+        }
+
+        async function handleAddressSearch() {
+            if (appState.navBusy) return;
+            const input = getNavAddressInputEl();
+            const query = (input && input.value || '').trim();
+            if (!query) {
+                showNavError('Vul eerst een adres of plaatsnaam in');
+                return;
+            }
+            setNavLoading(true);
+            try {
+                const results = await geocodeAddress(query, appState.lastKnownPosition);
+                appState.lastGeocodeResults = results;
+                renderGeocodeResults(results);
+            } catch (e) {
+                showNavError('Zoeken mislukt: ' + e.message);
+            } finally {
+                setNavLoading(false);
+            }
+        }
+
+        function renderGeocodeResults(results) {
+            const list = document.getElementById('geocodeResultsList');
+            while (list.firstChild) list.removeChild(list.firstChild);
+            results.forEach((r, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'secondary';
+                btn.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:6px;white-space:normal;font-size:0.8rem;';
+                btn.textContent = r.label;
+                btn.addEventListener('click', function() {
+                    document.getElementById('geocodeResultsModal').style.display = 'none';
+                    hideMobNavSheet();
+                    startNavigationTo([r.lng, r.lat], 'destination');
+                });
+                list.appendChild(btn);
+            });
+            document.getElementById('geocodeResultsModal').style.display = 'flex';
+        }
+
+        // ── Feature 2: rondje van X km ──
+        async function handleGenerateLoop() {
+            if (appState.navBusy) return;
+            const input = getLoopKmInputEl();
+            const km = parseFloat(input && input.value);
+            if (!Number.isFinite(km) || km < 1 || km > 200) {
+                showNavError('Vul een geldig aantal kilometers in (1-200)');
+                return;
+            }
+            setNavLoading(true);
+            try {
+                const origin = await getOriginPosition();
+                const trip = await generateLoop(origin, km);
+                hideMobNavSheet();
+                activateRoute(trip, 'loop');
+                const actualKm = (trip.distance / 1000).toFixed(1);
+                if (Math.abs(trip.distance / 1000 - km) / km > 0.2) {
+                    showNavToast('Rondje van ' + actualKm + ' km (gevraagd: ' + km + ' km)');
+                }
+            } catch (e) {
+                showNavError('Rondje genereren mislukt: ' + e.message);
+            } finally {
+                setNavLoading(false);
+            }
+        }
+
+        // ── Feature 3: thuislocatie ──
+        function loadHomeLocation() {
+            try {
+                const raw = localStorage.getItem('offroad_home');
+                const parsed = raw ? JSON.parse(raw) : null;
+                appState.homeLocation = (parsed && Number.isFinite(parsed.lng) && Number.isFinite(parsed.lat)) ? parsed : null;
+            } catch (e) {
+                appState.homeLocation = null;
+            }
+            refreshHomeButtonVisibility();
+        }
+
+        async function setHomeToCurrentLocation() {
+            if (appState.navBusy) return;
+            try {
+                const origin = await getOriginPosition();
+                appState.homeLocation = { lng: origin[0], lat: origin[1], label: 'Thuis' };
+                localStorage.setItem('offroad_home', JSON.stringify(appState.homeLocation));
+                refreshHomeButtonVisibility();
+                showNavToast('🏠 Thuislocatie opgeslagen');
+            } catch (e) {
+                showNavError(e.message);
+            }
+        }
+
+        function navigateHome() {
+            if (!appState.homeLocation) {
+                showNavError('Geen thuislocatie ingesteld — gebruik eerst "Huidige locatie als thuis"');
+                return;
+            }
+            startNavigationTo([appState.homeLocation.lng, appState.homeLocation.lat], 'home');
+        }
+
+        function refreshHomeButtonVisibility() {
+            const show = !!appState.homeLocation;
+            const btn = document.getElementById('btnNavHome');
+            const mobBtn = document.getElementById('mobBtnNavHome');
+            if (btn) btn.style.display = show ? 'block' : 'none';
+            if (mobBtn) mobBtn.style.display = show ? 'flex' : 'none';
+        }
+
+        // ── Mobiel bottom-sheet ──
+        function showMobNavSheet(kind) {
+            const sheet = document.getElementById('mobNavSheet');
+            if (!sheet) return;
+            sheet.style.display = 'flex';
+            document.getElementById('mobNavSheetAddress').style.display = kind === 'address' ? 'block' : 'none';
+            document.getElementById('mobNavSheetLoop').style.display = kind === 'loop' ? 'block' : 'none';
+            const focusEl = kind === 'address'
+                ? document.getElementById('mobNavAddressInput')
+                : document.getElementById('mobLoopKmInput');
+            if (focusEl) setTimeout(() => focusEl.focus(), 100);
+        }
+
+        function hideMobNavSheet() {
+            const sheet = document.getElementById('mobNavSheet');
+            if (sheet) sheet.style.display = 'none';
+        }
     </script>
 
     <!-- Mobiele bottom nav -->
@@ -1223,9 +1985,43 @@ ${trkpts}
         </div>
         <!-- Tracking FABs -->
         <div id="mobFabsTracking" style="display:none;">
+            <button class="mob-fab" id="mobBtnNavSearch" title="Navigeer naar adres">🔍</button>
+            <button class="mob-fab" id="mobBtnGenLoop" title="Rondje genereren">🔄</button>
+            <button class="mob-fab" id="mobBtnNavHome" style="display:none;" title="Naar huis">🏠</button>
             <button class="mob-fab active" id="mobBtnStart" title="Start GPS">🚀</button>
             <button class="mob-fab danger" id="mobBtnStop" style="display:none;" title="Stop GPS">⏹️</button>
         </div>
+    </div>
+
+    <!-- Mobiel turn-by-turn paneel (bovenaan kaart) -->
+    <div class="mob-nav-panel" id="mobNavPanel" style="display:none;">
+        <span class="nav-icon" id="mobNavIcon">➡️</span>
+        <div style="min-width:0;">
+            <div class="nav-dist" id="mobNavDistance">-</div>
+            <div class="nav-street" id="mobNavStreetName" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-</div>
+        </div>
+        <button class="nav-btn" id="mobBtnVoiceToggle" title="Spraak aan/uit">🔊</button>
+        <button class="nav-btn" id="mobBtnStopNav" title="Stop navigatie">✖</button>
+    </div>
+
+    <!-- Mobiele navigatie foutmelding/toast -->
+    <div id="mobNavToast" style="display:none; position:fixed; top:120px; left:8px; right:8px; z-index:998; background:rgba(11,17,32,0.94); border:1px solid var(--accent-teal); border-radius:8px; padding:0.6rem 0.9rem; font-size:0.82rem; backdrop-filter:blur(6px);"></div>
+
+    <!-- Mobiel navigatie-invoerpaneel (bottom sheet) -->
+    <div class="mob-nav-sheet" id="mobNavSheet" style="display:none;">
+        <div id="mobNavSheetAddress" style="display:none;">
+            <div class="sheet-row">
+                <input type="text" id="mobNavAddressInput" placeholder="Adres of plaatsnaam">
+                <button class="primary" id="mobBtnNavSearchGo" style="width:auto; padding:0 16px;">Zoek</button>
+            </div>
+        </div>
+        <div id="mobNavSheetLoop" style="display:none;">
+            <div class="sheet-row">
+                <input type="number" id="mobLoopKmInput" placeholder="Aantal km" min="1" step="0.5">
+                <button class="primary" id="mobBtnGenerateLoopGo" style="width:auto; padding:0 16px;">Genereer</button>
+            </div>
+        </div>
+        <button class="secondary" id="mobBtnNavSheetClose">Sluiten</button>
     </div>
 
     <!-- Mobiele stats overlay -->
@@ -1295,6 +2091,29 @@ ${trkpts}
                 document.getElementById('mobBtnStart').style.display = 'flex';
                 document.getElementById('mobBtnStop').style.display = 'none';
             });
+
+            // Navigatie FABs + bottom-sheet (guard: initMobileUI draait ook bij resize)
+            if (!appState._mobNavWired) {
+                appState._mobNavWired = true;
+                document.getElementById('mobBtnNavSearch').addEventListener('click', () => showMobNavSheet('address'));
+                document.getElementById('mobBtnGenLoop').addEventListener('click', () => showMobNavSheet('loop'));
+                document.getElementById('mobBtnNavHome').addEventListener('click', () => {
+                    hideMobNavSheet();
+                    navigateHome();
+                });
+                document.getElementById('mobBtnNavSearchGo').addEventListener('click', handleAddressSearch);
+                document.getElementById('mobNavAddressInput').addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') handleAddressSearch();
+                });
+                document.getElementById('mobBtnGenerateLoopGo').addEventListener('click', handleGenerateLoop);
+                document.getElementById('mobLoopKmInput').addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') handleGenerateLoop();
+                });
+                document.getElementById('mobBtnNavSheetClose').addEventListener('click', hideMobNavSheet);
+                document.getElementById('mobBtnStopNav').addEventListener('click', stopNavigation);
+                document.getElementById('mobBtnVoiceToggle').addEventListener('click', toggleVoice);
+                refreshHomeButtonVisibility();
+            }
         }
 
         function updateMobileTrackingStats(speed, deviation) {
