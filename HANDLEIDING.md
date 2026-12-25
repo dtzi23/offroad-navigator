@@ -7,12 +7,10 @@ Quad trip planner en GPS tracker als Progressive Web App (PWA). Op de laptop pla
 
 ## App openen
 
-**Lokaal (laptop + telefoon op zelfde WiFi):**
-- Laptop: `http://localhost:8009/OFF-ROAD-NAVIGATOR.html`
-- Telefoon: `http://192.168.1.99:8009/OFF-ROAD-NAVIGATOR.html`
-  *(Let op: GPS tracking vereist HTTPS — werkt alleen via GitHub Pages URL)*
+**Lokaal (alleen op de laptop):**
+- `http://localhost:8009/OFF-ROAD-NAVIGATOR.html`
 
-**Online (GPS + alle functies):**
+**Online (telefoon, GPS vereist HTTPS):**
 `https://dtzi23.github.io/offroad-navigator/`
 
 **Installeren op telefoon:**
@@ -165,7 +163,6 @@ Categorieën: Kaart & Overlay · Route plannen · GPS & Tracking · Mobiel · Da
 
 | Onderdeel | Details |
 |-----------|---------|
-| Bestandslocatie | `/Users/dennisdietz/Claude/claude test/Off-road Navigator/` |
 | Hoofdbestand | `OFF-ROAD-NAVIGATOR.html` (~120KB, standalone) |
 | Standaard overlay | 58 off-road wegen Achterhoek (ingebakken, 23KB) |
 | Data opslag | Browser localStorage (per apparaat, `offroad_` prefix; thuislocatie: `offroad_home`) |
