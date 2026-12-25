@@ -14,7 +14,8 @@ Quad trip planner en GPS tracker als Progressive Web App (PWA). Op de laptop pla
 `https://dtzi23.github.io/offroad-navigator/`
 
 **Installeren op telefoon:**
-Ga naar de GitHub Pages URL in Safari → Deel → Zet op beginscherm
+Ga naar de GitHub Pages URL in Safari → Deel → Zet op beginscherm. Open de app daarna één keer mét internet via het icoon, dan werkt hij ook offline.
+Stond er al een oud icoon, verwijder dat dan eerst. Op een iPhone kan het icoon een eigen opslag hebben: stel je thuislocatie dan in de app van het icoon in.
 
 ---
 
@@ -135,7 +136,7 @@ De routeberekening gebruikt het **fietsprofiel** van OpenStreetMap: dat preferee
 
 ## Tips
 
-- **Offline:** Kaarttiles die je eerder hebt bekeken zijn gecached via de service worker. **Navigatie werkt niet offline** — routeberekening heeft internet nodig. Een al berekende route blijft wél zichtbaar bij signaalverlies.
+- **Offline:** De app, de zandwegen en de kaartdelen die je eerder hebt bekeken werken zonder internet (de laatste 1500 kaartdelen worden bewaard). **Navigatie werkt niet offline** — routeberekening heeft internet nodig. Een al berekende route blijft wél zichtbaar bij signaalverlies.
 - **GPS werkt niet:** Controleer of je de GitHub Pages URL gebruikt (HTTPS vereist voor locatie).
 - **"Te druk op de routeserver":** De gratis OpenStreetMap-servers hebben een verzoeklimiet. Wacht 10 seconden en probeer opnieuw.
 - **Geen spraak te horen:** Controleer of je telefoon niet op stil staat en of het 🔊-icoon actief is. iOS Safari vereist soms eerst één tik in de app voordat spraak werkt.
@@ -174,7 +175,7 @@ Categorieën: Kaart & Overlay · Route plannen · GPS & Tracking · Mobiel · Da
 | GPX conversie | @tmcw/togeojson v5.8.1 |
 | QR generatie | qrcodejs v1.0.0 |
 | GPS | Browser Geolocation API (HTTPS vereist) |
-| PWA | Service worker (offroad-v4) + manifest.json |
+| PWA | Service worker (offroad-shell-v5, offroad-tiles-v1) + manifest.json |
 | Browser | Chrome of Safari (iOS 16+) |
 | Ideeënbank | `ideeenbank.html` (localStorage: `ideas_offroad`) |
 | GitHub Pages URL | https://dtzi23.github.io/offroad-navigator/ |

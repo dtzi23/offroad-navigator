@@ -10,7 +10,7 @@
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%232D4A3C' width='180' height='180'/><text x='90' y='100' font-size='60' fill='%23E8A838' text-anchor='middle' dominant-baseline='middle' font-weight='bold'>⛰️</text></svg>">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%232D4A3C' width='180' height='180'/><text x='90' y='100' font-size='60' fill='%23E8A838' text-anchor='middle' dominant-baseline='middle' font-weight='bold'>⛰️</text></svg>">
+    <link rel="apple-touch-icon" href="icon-180.png">
 
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -2185,14 +2185,9 @@ ${trkpts}
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                // Unregister stale service workers first, then register fresh
-                navigator.serviceWorker.getRegistrations().then(regs => {
-                    const unregPromises = regs.map(r => r.unregister());
-                    return Promise.all(unregPromises);
-                }).then(() => {
-                    return navigator.serviceWorker.register('service-worker.js');
-                }).then(reg => {
-                    console.log('SW registered fresh');
+                // Niet eerst afmelden: zonder internet lukt opnieuw aanmelden niet
+                navigator.serviceWorker.register('service-worker.js').then(() => {
+                    console.log('SW registered');
                 }).catch(err => console.log('SW error:', err));
             });
         }
